@@ -6,37 +6,53 @@ import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
 
-class SmsTransactionParser {
+enum class TxnType { CREDIT, DEBIT }
 
-    fun parse(message: String): ParsedTransaction? {
+data class TransactionData(
+    val id: Long,
+    val sender: String,
+    val type: TxnType,
+    val amount: Double,
+    val date: Long,
+    val body: String
+)
 
-        val amountRegex = Regex(
-            """(?i)(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)"""
-        )
+object SmsTransactionParser {
 
-        val amount = amountRegex
-            .find(message)
-            ?.groupValues
-            ?.get(1)
+    // "Rs 1,250.50", "Rs.500", "INR 2000", "₹300"
+    private val amountRegex =
+        Regex("""(?:Rs\.?|INR|₹)\s*([0-9][0-9,]*(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
+
+    private val debitRegex =
+        Regex("""\b(debited|spent|withdrawn|paid|sent)\b""", RegexOption.IGNORE_CASE)
+
+    private val creditRegex =
+        Regex("""\b(credited|received|deposited|refund(?:ed)?)\b""", RegexOption.IGNORE_CASE)
+
+    fun parse(sms: SmsMessageData): TransactionData? {
+        val body = sms.body
+
+        val amount = amountRegex.find(body)
+            ?.groupValues?.get(1)
             ?.replace(",", "")
             ?.toDoubleOrNull()
             ?: return null
 
         val type = when {
-            Regex(
-                """(?i)\b(debited|spent|withdrawn|paid)\b"""
-            ).containsMatchIn(message) -> TransactionType.DEBIT
-
-            Regex(
-                """(?i)\b(credited|received)\b"""
-            ).containsMatchIn(message) -> TransactionType.CREDIT
-
+            debitRegex.containsMatchIn(body) -> TxnType.DEBIT
+            creditRegex.containsMatchIn(body) -> TxnType.CREDIT
             else -> return null
         }
 
-        return ParsedTransaction(
+        Log.d(" **********", "readTransactions: $amount")
+
+        return TransactionData(
+            id = sms.id,
+            sender = sms.sender,
+            type = type,
             amount = amount,
-            type = type
+            date = sms.date,
+            body = body
         )
     }
 }

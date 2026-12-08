@@ -26,17 +26,18 @@ class SmsReceiver : BroadcastReceiver() {
         val sender = messages.firstOrNull()
             ?.originatingAddress.orEmpty()
 
-        val parser = SmsTransactionParser()
+//        val parser = SmsTransactionParser()
+//
+//        val transaction = parser.parse(body)
+//
+//        if (transaction != null) {
+//            Log.d(
+//                "ExpenseTracker",
+//                "Transaction detected: ${transaction.amount}, ${transaction.type}"
+//            )
+//
+//            // Next: Save transaction in Room
+//        }
 
-        val transaction = parser.parse(body)
-
-        if (transaction != null) {
-            Log.d(
-                "ExpenseTracker",
-                "Transaction detected: ${transaction.amount}, ${transaction.type}"
-            )
-
-            // Next: Save transaction in Room
-        }
     }
 }

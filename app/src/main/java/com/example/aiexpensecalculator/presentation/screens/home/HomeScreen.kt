@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CurrencyRupee
 import androidx.compose.material.icons.outlined.Fastfood
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,12 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.aiexpensecalculator.data.model.sms.SmsReader
-import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.aiexpensecalculator.data.model.sms.SmsMessageData
+import com.example.aiexpensecalculator.data.model.sms.TransactionData
+import com.example.aiexpensecalculator.presentation.helper.MessagesHelper
 
 @Composable
 fun HomeScreen(
@@ -47,9 +49,7 @@ fun HomeScreen(
 ) {
 
     val hasSMSPermission by remember {  mutableStateOf(false) }
-    val context = LocalContext.current
-
-    val scope = rememberCoroutineScope()
+    val messagesUIState by viewModel.messagesState.collectAsStateWithLifecycle()
 
     val permissions = arrayOf(
         Manifest.permission.READ_SMS,
@@ -70,15 +70,30 @@ fun HomeScreen(
 
     }
 
+    when(messagesUIState){
+        is MessagesHelper.Error -> {
+
+        }
+        MessagesHelper.Loading -> {
+            CircularProgressIndicator()
+        }
+        is MessagesHelper.Result -> {
+            ShowHomeScreen(data = (messagesUIState as MessagesHelper.Result<List<TransactionData>>).data)
+        }
+    }
+
+
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(Color(MaterialTheme.colorScheme.background.value))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Button(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
             onClick = {
                 launcher.launch(permissions)
             }
@@ -89,13 +104,13 @@ fun HomeScreen(
 
         Button(
             onClick = {
-                scope.launch {
-                    viewModel.getTransaction()
-                }
+                viewModel.getTransaction()
             }
         ) {
             Text("Read Existing SMS")
         }
+
+
     }
 
 }
@@ -105,7 +120,10 @@ fun fetchSmsData(){
 }
 
 @Composable
-fun ShowHomeScreen(modifier: Modifier = Modifier) {
+fun ShowHomeScreen(
+    modifier: Modifier = Modifier,
+    data: List<TransactionData>
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -134,7 +152,7 @@ fun ShowHomeScreen(modifier: Modifier = Modifier) {
             )
         }
         TotalSpentCard()
-        RecentTransactionList()
+        RecentTransactionList(data = data)
     }
 }
 
@@ -168,7 +186,9 @@ fun TotalSpentCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun RecentTransactionList() {
+fun RecentTransactionList(
+    data: List<TransactionData>
+) {
     Text(
         text = "Recent Transactions",
         color = Color.Black,
@@ -176,8 +196,8 @@ fun RecentTransactionList() {
     )
 
     LazyColumn {
-        items(5){
-            TransactionItem()
+        items(data){ it ->
+            TransactionItem(message = it)
             HorizontalDivider(
                 thickness = 1.dp,
                 color = Color.LightGray
@@ -188,7 +208,9 @@ fun RecentTransactionList() {
 }
 
 @Composable
-fun TransactionItem(modifier: Modifier = Modifier) {
+fun TransactionItem(
+    message: TransactionData)
+{
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -201,17 +223,17 @@ fun TransactionItem(modifier: Modifier = Modifier) {
         )
         Column {
             Text(
-                text = "McDonald's",
+                text = message.sender,
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-                text = "McDonald's",
+                text = message.date.toString(),
                 style = MaterialTheme.typography.labelMedium
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-                text = "McDonald's",
+                text = message.body,
                 style = MaterialTheme.typography.labelMedium
             )
             Spacer(modifier = Modifier.width(5.dp))
@@ -227,8 +249,8 @@ fun TransactionItem(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview
-@Composable
-private fun homePrev() {
-    HomeScreen()
-}
+//@Preview
+//@Composable
+//private fun homePrev() {
+//    HomeScreen()
+//}

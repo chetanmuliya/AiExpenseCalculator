@@ -1,7 +1,7 @@
 package com.example.aiexpensecalculator.di
 
 import android.content.ContentResolver
-import com.example.aiexpensecalculator.data.model.sms.SmsReader
+import com.example.aiexpensecalculator.data.model.sms.TransactionSmsReader
 import com.example.aiexpensecalculator.data.repository.MessageRepositoryImpl
 import com.example.aiexpensecalculator.domain.repository.MessageRepository
 import dagger.Module
@@ -16,6 +16,6 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideRepo(smsReader: SmsReader): MessageRepository =
+    fun provideRepo(smsReader: TransactionSmsReader): MessageRepository =
         MessageRepositoryImpl(smsReader)
 }
